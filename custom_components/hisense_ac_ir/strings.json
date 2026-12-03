@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Hisense AC",
+        "description": "Select the infrared emitter that points at your Hisense air conditioner. Commands are sent over infrared and the unit does not report its state back.",
+        "data": {
+          "infrared_entity_id": "Infrared emitter"
+        },
+        "data_description": {
+          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Hisense AC",
+        "description": "Select the infrared emitter that points at your Hisense air conditioner.",
+        "data": {
+          "infrared_entity_id": "Infrared emitter"
+        },
+        "data_description": {
+          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This infrared emitter is already configured.",
+      "no_infrared_emitters": "No infrared emitters are available. Set up an infrared emitter integration first.",
+      "reconfigure_successful": "Reconfiguration was successful."
+    }
+  },
+  "entity": {
+    "climate": {
+      "hisense_ac": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "medium_low": "Medium low",
+              "medium_high": "Medium high"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Off",
+              "on": "On"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "off": "Off",
+              "on": "On"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "quiet": {
+        "name": "Quiet"
+      },
+      "eco": {
+        "name": "Eco"
+      },
+      "sleep": {
+        "name": "Sleep"
+      },
+      "super": {
+        "name": "Super"
+      },
+      "hi": {
+        "name": "Hi"
+      }
+    }
+  }
+}

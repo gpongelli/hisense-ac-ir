@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aggiungi Hisense AC",
+        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense. I comandi vengono inviati via infrarossi e l'unità non restituisce il proprio stato.",
+        "data": {
+          "infrared_entity_id": "Emettitore a infrarossi"
+        },
+        "data_description": {
+          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura Hisense AC",
+        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense.",
+        "data": {
+          "infrared_entity_id": "Emettitore a infrarossi"
+        },
+        "data_description": {
+          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Questo emettitore a infrarossi è già configurato.",
+      "no_infrared_emitters": "Nessun emettitore a infrarossi disponibile. Configura prima un'integrazione per emettitori a infrarossi.",
+      "reconfigure_successful": "Riconfigurazione completata."
+    }
+  },
+  "entity": {
+    "climate": {
+      "hisense_ac": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "medium_low": "Media bassa",
+              "medium_high": "Media alta"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Spento",
+              "on": "Acceso"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "off": "Spento",
+              "on": "Acceso"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "quiet": {
+        "name": "Silenzioso"
+      },
+      "eco": {
+        "name": "Eco"
+      },
+      "sleep": {
+        "name": "Sonno"
+      },
+      "super": {
+        "name": "Super"
+      },
+      "hi": {
+        "name": "Hi"
+      }
+    }
+  }
+}
