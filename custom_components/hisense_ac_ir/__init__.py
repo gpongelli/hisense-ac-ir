@@ -23,6 +23,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a Hisense AC config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        controller: HisenseAcController = hass.data[DOMAIN].pop(entry.entry_id)
+        controller: HisenseAcController = hass.data[DOMAIN][entry.entry_id]
         await controller.async_save()
+        hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok

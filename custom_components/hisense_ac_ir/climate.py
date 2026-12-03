@@ -17,6 +17,7 @@ from homeassistant.components.climate.const import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -110,6 +111,8 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Change the operating mode."""
+        if hvac_mode not in self.hvac_modes:
+            raise ServiceValidationError(f"Unsupported HVAC mode: {hvac_mode}")
         if hvac_mode == HVACMode.OFF:
             await self._controller.async_turn_off(self._context)
             return
@@ -125,6 +128,8 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Change the fan speed."""
+        if fan_mode not in self.fan_modes:
+            raise ServiceValidationError(f"Unsupported fan mode: {fan_mode}")
         await self._controller.async_set_fan(fan_mode, self._context)
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:

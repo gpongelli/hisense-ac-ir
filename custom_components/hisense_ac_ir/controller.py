@@ -119,25 +119,33 @@ class HisenseAcController:
         *,
         only_if_powered: bool = False,
     ) -> None:
-        """Mutate, send, save, assign, and notify while holding the lock."""
+        """Mutate, send, assign, notify, and save while holding the lock."""
         async with self._lock:
             new_state = mutate(self._state)
             if new_state is None:
                 return
             if key is not None and (not only_if_powered or new_state.power):
+                # A send failure propagates before the state changes.
                 await infrared.async_send_command(
                     self.hass,
                     self.emitter_entity_id,
                     self._build_command(new_state, key),
                     context=context,
                 )
-            await self._store.async_save(new_state.to_dict())
             self._state = new_state
             self._notify_listeners()
+            try:
+                await self._store.async_save(new_state.to_dict())
+            except Exception:
+                # The unit already changed; keep the state usable for this run.
+                _LOGGER.warning("Could not save Hisense AC state", exc_info=True)
 
     def _notify_listeners(self) -> None:
-        for update_callback in self._listeners:
-            update_callback()
+        for update_callback in list(self._listeners):
+            try:
+                update_callback()
+            except Exception:
+                _LOGGER.exception("Error notifying a Hisense AC listener")
 
     async def async_turn_on(self, context: Context | None = None) -> None:
         """Turn the unit on."""

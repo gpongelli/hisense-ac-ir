@@ -12,6 +12,8 @@ FLAGS = ("quiet", "eco", "sleep", "super_mode", "hi")
 
 
 def _validate_temperature(temperature: int) -> None:
+    if type(temperature) is not int:
+        raise ValueError(f"temperature must be an integer, got {temperature!r}")
     if not MIN_SETPOINT <= temperature <= MAX_SETPOINT:
         raise ValueError(
             f"temperature must be {MIN_SETPOINT}-{MAX_SETPOINT}, got {temperature}"
@@ -107,6 +109,7 @@ class HisenseAcState:
             values = dict(data)
             values["mode"] = HisenseACMode(values["mode"])
             values["fan"] = HisenseACFan(values["fan"])
+            values["temperature"] = int(values["temperature"])
             return cls(**values)  # type: ignore[arg-type]
         except KeyError as err:
             raise ValueError(f"missing state field: {err.args[0]}") from err

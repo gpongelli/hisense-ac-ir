@@ -18,7 +18,7 @@ PARALLEL_UPDATES = 1
 class HisenseAcSwitchDescription(SwitchEntityDescription):
     """Switch description carrying the state flag it controls."""
 
-    flag: str = ""
+    flag: str
 
 
 SWITCHES = (
