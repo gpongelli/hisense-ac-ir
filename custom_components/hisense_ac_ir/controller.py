@@ -1,6 +1,7 @@
 """Shared controller: optimistic state, persistence, and IR sending."""
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import replace
 import logging
 
@@ -76,7 +77,8 @@ class HisenseAcController:
 
     async def async_save(self) -> None:
         """Persist the current state."""
-        await self._store.async_save(self._state.to_dict())
+        async with self._lock:
+            await self._store.async_save(self._state.to_dict())
 
     def async_add_listener(self, update_callback: CALLBACK_TYPE) -> CALLBACK_TYPE:
         """Register a state update callback and return its unsubscriber."""
@@ -109,26 +111,29 @@ class HisenseAcController:
             minute=now.minute,
         )
 
-    async def _async_commit(
-        self, new_state: HisenseAcState, key: HisenseACKey, context: Context | None
+    async def _async_apply(
+        self,
+        mutate: Callable[[HisenseAcState], HisenseAcState | None],
+        key: HisenseACKey | None,
+        context: Context | None,
+        *,
+        only_if_powered: bool = False,
     ) -> None:
-        """Send the frame, then persist and publish the new state."""
+        """Mutate, send, save, assign, and notify while holding the lock."""
         async with self._lock:
-            await infrared.async_send_command(
-                self.hass,
-                self.emitter_entity_id,
-                self._build_command(new_state, key),
-                context=context,
-            )
+            new_state = mutate(self._state)
+            if new_state is None:
+                return
+            if key is not None and (not only_if_powered or new_state.power):
+                await infrared.async_send_command(
+                    self.hass,
+                    self.emitter_entity_id,
+                    self._build_command(new_state, key),
+                    context=context,
+                )
+            await self._store.async_save(new_state.to_dict())
             self._state = new_state
-            await self.async_save()
             self._notify_listeners()
-
-    async def _async_update(self, new_state: HisenseAcState) -> None:
-        """Persist and publish a state change that needs no IR frame."""
-        self._state = new_state
-        await self.async_save()
-        self._notify_listeners()
 
     def _notify_listeners(self) -> None:
         for update_callback in self._listeners:
@@ -136,14 +141,14 @@ class HisenseAcController:
 
     async def async_turn_on(self, context: Context | None = None) -> None:
         """Turn the unit on."""
-        await self._async_commit(
-            replace(self._state, power=True), HisenseACKey.POWER, context
+        await self._async_apply(
+            lambda state: replace(state, power=True), HisenseACKey.POWER, context
         )
 
     async def async_turn_off(self, context: Context | None = None) -> None:
         """Turn the unit off."""
-        await self._async_commit(
-            replace(self._state, power=False), HisenseACKey.POWER, context
+        await self._async_apply(
+            lambda state: replace(state, power=False), HisenseACKey.POWER, context
         )
 
     async def async_set_mode(
@@ -151,57 +156,76 @@ class HisenseAcController:
     ) -> None:
         """Change the operating mode; any mode but OFF turns the unit on."""
         if mode == HVACMode.OFF:
-            await self._async_commit(
-                replace(self._state, power=False), HisenseACKey.POWER, context
+            await self._async_apply(
+                lambda state: replace(state, power=False),
+                HisenseACKey.POWER,
+                context,
             )
             return
-        new_state = replace(self._state, power=True)
-        new_state.set_mode(HA_TO_MODE[mode])
-        await self._async_commit(new_state, HisenseACKey.MODE, context)
+
+        def mutate(state: HisenseAcState) -> HisenseAcState:
+            new_state = replace(state, power=True)
+            new_state.set_mode(HA_TO_MODE[mode])
+            return new_state
+
+        await self._async_apply(mutate, HisenseACKey.MODE, context)
 
     async def async_set_temperature(
         self, temperature: float, context: Context | None = None
     ) -> None:
         """Change the setpoint; while off it is only persisted."""
-        new_state = replace(self._state)
-        new_state.set_temperature(int(temperature))
-        if self._state.power:
-            await self._async_commit(new_state, HisenseACKey.TEMPERATURE, context)
-        else:
-            await self._async_update(new_state)
+
+        def mutate(state: HisenseAcState) -> HisenseAcState:
+            new_state = replace(state)
+            new_state.set_temperature(int(temperature))
+            return new_state
+
+        await self._async_apply(
+            mutate, HisenseACKey.TEMPERATURE, context, only_if_powered=True
+        )
 
     async def async_set_fan(self, fan: str, context: Context | None = None) -> None:
         """Change the fan speed; while off it is only persisted."""
-        new_state = replace(self._state)
-        new_state.set_fan(HA_TO_FAN[fan])
-        if self._state.power:
-            await self._async_commit(new_state, HisenseACKey.FAN_SPEED, context)
-        else:
-            await self._async_update(new_state)
+
+        def mutate(state: HisenseAcState) -> HisenseAcState:
+            new_state = replace(state)
+            new_state.set_fan(HA_TO_FAN[fan])
+            return new_state
+
+        await self._async_apply(
+            mutate, HisenseACKey.FAN_SPEED, context, only_if_powered=True
+        )
 
     async def async_set_flag(
         self, flag: str, value: bool, context: Context | None = None
     ) -> None:
         """Change a function flag; while off it is only persisted."""
-        new_state = replace(self._state)
-        new_state.set_flag(flag, value)
-        if self._state.power:
-            await self._async_commit(new_state, FLAG_TO_KEY[flag], context)
-        else:
-            await self._async_update(new_state)
+
+        def mutate(state: HisenseAcState) -> HisenseAcState:
+            new_state = replace(state)
+            new_state.set_flag(flag, value)
+            return new_state
+
+        await self._async_apply(
+            mutate, FLAG_TO_KEY[flag], context, only_if_powered=True
+        )
 
     async def async_set_swing(
         self, vertical: bool, value: bool, context: Context | None = None
     ) -> None:
         """Send the swing toggle only when the requested value changes."""
         attribute = "swing_vertical" if vertical else "swing_horizontal"
-        if getattr(self._state, attribute) == value:
-            return
-        new_state = replace(self._state)
-        setattr(new_state, attribute, value)
+
+        def mutate(state: HisenseAcState) -> HisenseAcState | None:
+            if getattr(state, attribute) == value:
+                return None
+            new_state = replace(state)
+            setattr(new_state, attribute, value)
+            return new_state
+
         key = (
             HisenseACKey.SWING_VERTICAL
             if vertical
             else HisenseACKey.SWING_HORIZONTAL
         )
-        await self._async_commit(new_state, key, context)
+        await self._async_apply(mutate, key, context)
