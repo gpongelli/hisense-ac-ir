@@ -91,17 +91,25 @@ names, so they may differ if you rename the device or the entities.
   visible in Home Assistant, but the transmitted frame uses the fixed 23 °C value
   required by the protocol in these modes.
 - **Swing buttons are pure toggles.** Each press sends one swing command. The
-  unit does not report swing state, so the buttons show no on/off state.
+  unit does not report swing state, so the buttons show no on/off state — only
+  the last-pressed timestamp.
 - **No physical-remote sync.** There is no receiver, so button presses on the
   remote do not update Home Assistant.
 
 ## Publishing checklist (maintainers)
 
+> **0.2.0 breaking change:** the climate entity no longer exposes the vertical
+> and horizontal swing attributes, and `set_swing_mode` /
+> `set_swing_horizontal_mode` are gone. Automations that used them must switch
+> to the new buttons, `button.<...>_swing_vertical` and
+> `button.<...>_swing_horizontal` (exact entity IDs depend on how Home Assistant
+> names the device and entities).
+
 1. Create the public GitHub repository `gpongelli/hisense-ac-ir`.
 2. Set the repository description and topics, for example `home-assistant`,
    `hacs`, `hisense`, `air-conditioner`, `infrared`, `climate`.
 3. Push the code, including the HACS and hassfest validation workflow.
-4. Create the GitHub release **v0.1.0** (tag `v0.1.0`).
+4. Create the GitHub release **v0.2.0** (tag `v0.2.0`).
 5. Submit the repository to the HACS default store by opening a pull request
    against [hacs/default](https://github.com/hacs/default) and adding it to the
    integration list.

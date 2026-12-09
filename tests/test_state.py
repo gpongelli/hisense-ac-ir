@@ -67,6 +67,20 @@ from hisense_ac_ir.state import HisenseAcState
             {"quiet": False, "sleep": False, "eco": True},
             True,
         ),
+        (
+            {"quiet": True, "sleep": True},
+            "super_mode",
+            True,
+            {"quiet": False, "sleep": False, "super_mode": True},
+            True,
+        ),
+        (
+            {"quiet": True, "sleep": True},
+            "eco",
+            True,
+            {"quiet": False, "sleep": False, "eco": True},
+            True,
+        ),
         ({"sleep": True}, "quiet", True, {"sleep": True, "quiet": True}, True),
         ({"quiet": True}, "sleep", True, {"sleep": True, "quiet": True}, True),
         ({"super_mode": True}, "hi", True, {"super_mode": True, "hi": True}, True),
@@ -124,6 +138,16 @@ def test_set_fan_clears_quiet_sleep_and_keeps_hi() -> None:
     assert state.fan is HisenseACFan.FAN_4
     assert state.quiet is False
     assert state.sleep is False
+    assert state.hi is True
+
+    state = HisenseAcState(eco=True, hi=True)
+    state.set_fan(HisenseACFan.FAN_4)
+    assert state.eco is False
+    assert state.hi is True
+
+    state = HisenseAcState(super_mode=True, hi=True)
+    state.set_fan(HisenseACFan.FAN_4)
+    assert state.super_mode is False
     assert state.hi is True
 
 

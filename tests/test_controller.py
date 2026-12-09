@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from hisense_ac_ir.const import CONF_INFRARED_ENTITY_ID
 from hisense_ac_ir.controller import HisenseAcController
 from hisense_ac_ir.hisense_ac import HisenseACFan, HisenseACKey, HisenseACMode
+from hisense_ac_ir.state import HisenseAcState
 
 EMITTER = "infrared.test_emitter"
 
@@ -70,6 +71,7 @@ def test_swing_buttons_always_send_without_persisting_or_notifying() -> None:
     ]
     assert controller._store.saved == []
     assert notified == []
+    assert controller.state == HisenseAcState()
 
 
 def test_super_plus_eco_is_a_complete_noop() -> None:
