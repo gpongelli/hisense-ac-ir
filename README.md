@@ -106,6 +106,8 @@ Comparing to this integration, SmartIR package does **NOT** have:
 
 ## Publishing checklist (maintainers)
 
+> **0.3.0** Add DRY temperature range
+
 > **0.2.0 breaking change:** the climate entity no longer exposes the vertical
 > and horizontal swing attributes, and `set_swing_mode` /
 > `set_swing_horizontal_mode` are gone. Automations that used them must switch
@@ -117,7 +119,7 @@ Comparing to this integration, SmartIR package does **NOT** have:
 2. Set the repository description and topics, for example `home-assistant`,
    `hacs`, `hisense`, `air-conditioner`, `infrared`, `climate`.
 3. Push the code, including the HACS and hassfest validation workflow.
-4. Create the GitHub release **v0.2.0** (tag `v0.2.0`).
+4. Create the GitHub release **v0.3.0** (tag `v0.3.0`).
 5. Submit the repository to the HACS default store by opening a pull request
    against [hacs/default](https://github.com/hacs/default) and adding it to the
    integration list.
