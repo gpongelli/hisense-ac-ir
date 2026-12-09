@@ -47,6 +47,12 @@ class HisenseAcState:
 
     def __post_init__(self) -> None:
         _validate_temperature(self.temperature)
+        # super beats eco; super/eco beat quiet/sleep; quiet+sleep coexist.
+        if self.super_mode and self.eco:
+            self.eco = False
+        if self.super_mode or self.eco:
+            self.quiet = False
+            self.sleep = False
 
     def effective(self) -> EffectiveState:
         """Return the state the unit should be in, applying super and quiet rules."""
@@ -81,10 +87,38 @@ class HisenseAcState:
         self.eco = False
         self.sleep = False
 
-    def set_flag(self, flag: str, value: bool) -> None:
+    def set_flag(self, flag: str, value: bool) -> bool:
+        """Apply a function flag; return True only when the state changed."""
         if flag not in FLAGS:
             raise ValueError(f"unknown flag: {flag}")
-        setattr(self, flag, value)
+        value = bool(value)
+        if getattr(self, flag) == value:
+            return False
+        if not value:
+            setattr(self, flag, False)
+            return True
+        if flag == "hi":
+            self.hi = True
+            return True
+        if flag == "super_mode":
+            if self.eco:
+                return False
+            self.super_mode = True
+            self.quiet = False
+            self.sleep = False
+            return True
+        if flag == "eco":
+            if self.super_mode:
+                return False
+            self.eco = True
+            self.quiet = False
+            self.sleep = False
+            return True
+        # quiet/sleep: clear super/eco, keep the other low-noise flag.
+        self.super_mode = False
+        self.eco = False
+        setattr(self, flag, True)
+        return True
 
     def to_dict(self) -> dict[str, object]:
         """Serialize for persistence; enum fields are stored as integers."""
