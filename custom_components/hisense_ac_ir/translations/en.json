@@ -37,18 +37,6 @@
               "medium_low": "Medium low",
               "medium_high": "Medium high"
             }
-          },
-          "swing_mode": {
-            "state": {
-              "off": "Off",
-              "on": "On"
-            }
-          },
-          "swing_horizontal_mode": {
-            "state": {
-              "off": "Off",
-              "on": "On"
-            }
           }
         }
       }
@@ -68,6 +56,14 @@
       },
       "hi": {
         "name": "Hi"
+      }
+    },
+    "button": {
+      "swing_vertical": {
+        "name": "Vertical swing"
+      },
+      "swing_horizontal": {
+        "name": "Horizontal swing"
       }
     }
   }

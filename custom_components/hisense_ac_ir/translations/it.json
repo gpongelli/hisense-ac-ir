@@ -37,18 +37,6 @@
               "medium_low": "Media bassa",
               "medium_high": "Media alta"
             }
-          },
-          "swing_mode": {
-            "state": {
-              "off": "Spento",
-              "on": "Acceso"
-            }
-          },
-          "swing_horizontal_mode": {
-            "state": {
-              "off": "Spento",
-              "on": "Acceso"
-            }
           }
         }
       }
@@ -68,6 +56,14 @@
       },
       "hi": {
         "name": "Hi"
+      }
+    },
+    "button": {
+      "swing_vertical": {
+        "name": "Oscillazione verticale"
+      },
+      "swing_horizontal": {
+        "name": "Oscillazione orizzontale"
       }
     }
   }
