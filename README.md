@@ -6,6 +6,7 @@ emitter abstraction (ESPHome, Broadlink, MQTT, and any other emitter integration
 that exposes IR emitters).
 
 > This project is not affiliated with, endorsed by, or supported by Hisense.
+> Hisense and the Hisense logo are trademarks of their respective owners.
 
 ## Features
 
