@@ -89,8 +89,8 @@ names, so they may differ if you rename the device or the entities or place it i
   Changes made with the physical remote are invisible until you send a command from Home Assistant.
 - **No AUTO operating mode.** The Hisense remote does not provide one, so the climate entity offers OFF, HEAT, COOL, DRY, and FAN ONLY only.
 - **16–30 °C.** Although the protocol can encode 31 °C, the physical remote stops at 30 °C, so the entity exposes the same range.
-- **DRY and FAN_ONLY use 23 °C internally.** The target temperature remains visible in Home Assistant, but the transmitted frame uses the fixed 23 °C value required by the protocol in these modes.
-- **DRY mode temperature range.** In DRY mode, it's possible to change the temperature from -7°C to +7°C .
+- **FAN_ONLY uses 23 °C internally.** The target temperature remains visible in Home Assistant, but the transmitted frame uses the fixed 23 °C value required by the protocol in this mode.
+- **DRY mode temperature range.** In DRY mode, the target temperature can be set from 16 °C to 30 °C, i.e. -7 °C to +7 °C relative to the 23 °C reference. The frame keeps 23 °C in the temperature nibble and carries the offset separately.
 - **Swing buttons are pure toggles.** Each press sends one swing command. The unit does not report swing state, so the buttons show no on/off state — only the last-pressed timestamp.
 - **No physical-remote sync.** There is no receiver, so button presses on the remote do not update Home Assistant.
 

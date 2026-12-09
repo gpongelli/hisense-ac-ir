@@ -192,3 +192,14 @@ def test_failing_listener_does_not_block_the_others() -> None:
     asyncio.run(controller.async_turn_on())
 
     assert notified == [True]
+
+
+def test_dry_temperature_is_sent_with_offset() -> None:
+    controller = make_controller()
+    asyncio.run(controller.async_set_mode(HVACMode.DRY))
+    asyncio.run(controller.async_set_temperature(26))
+
+    command = infrared.sent[-1]["command"]
+    assert command.mode is HisenseACMode.DRY
+    assert command.temperature == 26
+    assert controller.state.temperature == 26

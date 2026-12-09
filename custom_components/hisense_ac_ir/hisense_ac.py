@@ -10,10 +10,11 @@ Frame layout (bytes are sent LSB first)::
 
     block 1 (6):  83 06 | F2 | TM | 00 | F5
     block 2 (8):  HH MM | G2 | 00 00 | G5 | 00 | CK2
-    block 3 (7):  H0 | KEY | 00 | HS | PW | 10 | CK3
+    block 3 (7):  H0 | KEY | DO | HS | PW | 10 | CK3
 
     F2  = fan bits | 0x04 (POWER key) | 0x08 (sleep active) | 0x80 (SWING_VERTICAL key)
-    TM  = (temperature - 16) << 4 | mode
+          | DRY offset flags: 0x10 (one step), 0x20 (two or more), 0x40 (negative)
+    TM  = (temperature - 16) << 4 | mode; for DRY it is always 0x73 (23 °C)
     F5  = 0x90 when SUPER is active
 
     HH  = 0x80 | hour        MM = minute        (remote's clock)
@@ -22,6 +23,7 @@ Frame layout (bytes are sent LSB first)::
     CK2 = XOR of block 1 bytes 2..5 and block 2 bytes 0..6
 
     H0  = 0x04 quiet active | 0x20 eco active
+    DO  = 4 * (|DRY offset| - 2) for |offset| >= 3, otherwise 0
     HS  = 0x40 for the intermediate fan steps (2 and 4)
     PW  = 0x38 unit on, 0x28 unit off
     CK3 = XOR of block 3 bytes 0..5
@@ -58,7 +60,10 @@ CONSTANT_BYTE = 0x10  # block 3, byte 5
 
 MIN_TEMPERATURE = 16
 MAX_TEMPERATURE = 31  # 4-bit field; the remote itself stops at 30
-FIXED_TEMPERATURE = 23  # value the remote sends in DRY and FAN modes
+FIXED_TEMPERATURE = 23  # value the remote sends in FAN mode
+DRY_REFERENCE_TEMPERATURE = 23  # DRY sends 23 in the temperature nibble
+DRY_OFFSET_MIN = -7
+DRY_OFFSET_MAX = 7
 
 
 class HisenseACMode(IntEnum):
@@ -69,7 +74,7 @@ class HisenseACMode(IntEnum):
 
     HEAT = 0x0
     COOL = 0x2
-    DRY = 0x3  # display shows "--"; temperature is always FIXED_TEMPERATURE
+    DRY = 0x3  # display shows an offset; the frame keeps 23 and encodes it
     FAN = 0x4  # display shows "--"; temperature is always FIXED_TEMPERATURE
 
 
@@ -124,6 +129,38 @@ def _xor(values: list[int]) -> int:
     return result
 
 
+def _dry_offset_flags(offset: int) -> int:
+    """Encode the DRY offset magnitude/sign in block 1 byte 2."""
+    magnitude = abs(offset)
+    flags = 0
+    if magnitude == 1:
+        flags |= 0x10
+    elif magnitude >= 2:
+        flags |= 0x20
+    if offset < 0:
+        flags |= 0x40
+    return flags
+
+
+def _dry_offset_extra(offset: int) -> int:
+    """Encode the part of a DRY offset beyond 2 steps in block 3 byte 2."""
+    return (abs(offset) - 2) * 4 if abs(offset) >= 3 else 0
+
+
+def _decode_dry_offset(flags2: int, extra: int) -> int | None:
+    """Decode the DRY offset from block 1 byte 2 and block 3 byte 2."""
+    if extra & 0x03 or extra > 0x14:
+        return None
+    magnitude = (
+        (1 if flags2 & 0x10 else 0)
+        + (2 if flags2 & 0x20 else 0)
+        + (extra >> 2)
+    )
+    if magnitude > DRY_OFFSET_MAX or (magnitude == 0 and flags2 & 0x40):
+        return None
+    return -magnitude if flags2 & 0x40 else magnitude
+
+
 class HisenseACCommand(Command):
     """Hisense AC IR command.
 
@@ -135,6 +172,8 @@ class HisenseACCommand(Command):
     - SUPER: HEAT -> 30 °C, fan AUTO; COOL -> 16 °C, FAN_5; DRY and FAN switch
       to COOL 16 °C, FAN_5.  Leaving SUPER restores the previous state.
     - QUIET, ECO and SLEEP: fan FAN_1 (leaving restores the previous fan).
+    - DRY: the temperature nibble stays at 23; a -7..+7 offset is encoded in
+      block 1 byte 2 and block 3 byte 2.
     """
 
     key: HisenseACKey
@@ -175,17 +214,26 @@ class HisenseACCommand(Command):
                 f"temperature must be {MIN_TEMPERATURE}-{MAX_TEMPERATURE}, "
                 f"got {temperature}"
             )
+        if mode is HisenseACMode.DRY and not (
+            DRY_REFERENCE_TEMPERATURE + DRY_OFFSET_MIN
+            <= temperature
+            <= DRY_REFERENCE_TEMPERATURE + DRY_OFFSET_MAX
+        ):
+            raise ValueError(
+                f"DRY temperature must be "
+                f"{DRY_REFERENCE_TEMPERATURE + DRY_OFFSET_MIN}-"
+                f"{DRY_REFERENCE_TEMPERATURE + DRY_OFFSET_MAX}, got {temperature}"
+            )
         if not 0 <= hour <= 23:
             raise ValueError(f"hour must be 0-23, got {hour}")
         if not 0 <= minute <= 59:
             raise ValueError(f"minute must be 0-59, got {minute}")
         self.key = key
         self.mode = mode
-        # The remote always sends the same value in DRY and FAN modes.
+        # The remote always sends 23 in FAN; DRY keeps the requested temperature
+        # but sends the offset from 23 in separate bits.
         self.temperature = (
-            FIXED_TEMPERATURE
-            if mode in (HisenseACMode.DRY, HisenseACMode.FAN)
-            else temperature
+            FIXED_TEMPERATURE if mode is HisenseACMode.FAN else temperature
         )
         self.fan = fan
         self.power = power
@@ -207,10 +255,19 @@ class HisenseACCommand(Command):
             flags2 |= 0x08
         if self.key == HisenseACKey.SWING_VERTICAL:
             flags2 |= 0x80
+        dry_offset = 0
+        if self.mode is HisenseACMode.DRY:
+            dry_offset = self.temperature - DRY_REFERENCE_TEMPERATURE
+            flags2 |= _dry_offset_flags(dry_offset)
+        frame_temperature = (
+            DRY_REFERENCE_TEMPERATURE
+            if self.mode is HisenseACMode.DRY
+            else self.temperature
+        )
         block1 = [
             *PREFIX,
             flags2,
-            ((self.temperature - MIN_TEMPERATURE) << 4) | int(self.mode),
+            ((frame_temperature - MIN_TEMPERATURE) << 4) | int(self.mode),
             0x00,
             0x90 if self.super_mode else 0x00,
         ]
@@ -232,7 +289,7 @@ class HisenseACCommand(Command):
         block3 = [
             (0x04 if self.quiet else 0) | (0x20 if self.eco else 0),
             int(self.key),
-            0x00,
+            _dry_offset_extra(dry_offset),
             half_step,
             POWER_ON_BYTE if self.power else POWER_OFF_BYTE,
             CONSTANT_BYTE,
@@ -333,11 +390,18 @@ class HisenseACCommand(Command):
         if block3[4] not in (POWER_ON_BYTE, POWER_OFF_BYTE) or block2[1] > 59:
             return None
 
+        temperature = (block1[3] >> 4) + MIN_TEMPERATURE
+        if mode is HisenseACMode.DRY:
+            dry_offset = _decode_dry_offset(block1[2], block3[2])
+            if dry_offset is None:
+                return None
+            temperature = DRY_REFERENCE_TEMPERATURE + dry_offset
+
         try:
             command = cls(
                 key=key,
                 mode=mode,
-                temperature=(block1[3] >> 4) + MIN_TEMPERATURE,
+                temperature=temperature,
                 fan=fan,
                 power=block3[4] == POWER_ON_BYTE,
                 quiet=bool(block3[0] & 0x04),
