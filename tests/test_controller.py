@@ -69,6 +69,76 @@ def test_swing_noop_sends_nothing_and_change_sends_one_frame() -> None:
     assert len(infrared.sent) == 1
 
 
+def test_swing_buttons_always_send_without_persisting_or_notifying() -> None:
+    controller = make_controller()
+    notified: list[bool] = []
+    controller.async_add_listener(lambda: notified.append(True))
+
+    asyncio.run(controller.async_send_swing(True))
+    asyncio.run(controller.async_send_swing(True))
+    asyncio.run(controller.async_send_swing(False))
+
+    assert [item["command"].key for item in infrared.sent] == [
+        HisenseACKey.SWING_VERTICAL,
+        HisenseACKey.SWING_VERTICAL,
+        HisenseACKey.SWING_HORIZONTAL,
+    ]
+    assert controller._store.saved == []
+    assert notified == []
+
+
+def test_super_plus_eco_is_a_complete_noop() -> None:
+    controller = make_controller()
+    asyncio.run(controller.async_set_flag("super_mode", True))
+    asyncio.run(controller.async_turn_on())
+    infrared.sent.clear()
+    controller._store.saved.clear()
+    controller._store.data = None
+    notified: list[bool] = []
+    controller.async_add_listener(lambda: notified.append(True))
+
+    asyncio.run(controller.async_set_flag("eco", True))
+
+    assert infrared.sent == []
+    assert controller._store.saved == []
+    assert controller._store.data is None
+    assert notified == []
+    assert controller.state.super_mode is True
+    assert controller.state.eco is False
+
+
+def test_quiet_while_super_sends_quiet_and_clears_super() -> None:
+    controller = make_controller()
+    asyncio.run(controller.async_set_flag("super_mode", True))
+    asyncio.run(controller.async_turn_on())
+    infrared.sent.clear()
+
+    asyncio.run(controller.async_set_flag("quiet", True))
+
+    command = infrared.sent[-1]["command"]
+    assert command.key is HisenseACKey.QUIET
+    assert command.super_mode is False
+    assert command.quiet is True
+    assert controller.state.super_mode is False
+    assert controller.state.quiet is True
+
+
+def test_super_while_quiet_sends_super_and_clears_quiet() -> None:
+    controller = make_controller()
+    asyncio.run(controller.async_set_flag("quiet", True))
+    asyncio.run(controller.async_turn_on())
+    infrared.sent.clear()
+
+    asyncio.run(controller.async_set_flag("super_mode", True))
+
+    command = infrared.sent[-1]["command"]
+    assert command.key is HisenseACKey.SUPER
+    assert command.quiet is False
+    assert command.super_mode is True
+    assert controller.state.quiet is False
+    assert controller.state.super_mode is True
+
+
 def test_mode_off_and_on_use_expected_keys() -> None:
     controller = make_controller()
 

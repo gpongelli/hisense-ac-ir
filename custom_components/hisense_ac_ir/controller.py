@@ -209,14 +209,32 @@ class HisenseAcController:
     ) -> None:
         """Change a function flag; while off it is only persisted."""
 
-        def mutate(state: HisenseAcState) -> HisenseAcState:
+        def mutate(state: HisenseAcState) -> HisenseAcState | None:
             new_state = replace(state)
-            new_state.set_flag(flag, value)
+            if not new_state.set_flag(flag, value):
+                return None
             return new_state
 
         await self._async_apply(
             mutate, FLAG_TO_KEY[flag], context, only_if_powered=True
         )
+
+    async def async_send_swing(
+        self, vertical: bool, context: Context | None = None
+    ) -> None:
+        """Send a swing toggle with the current state; never persist or notify."""
+        key = (
+            HisenseACKey.SWING_VERTICAL
+            if vertical
+            else HisenseACKey.SWING_HORIZONTAL
+        )
+        async with self._lock:
+            await infrared.async_send_command(
+                self.hass,
+                self.emitter_entity_id,
+                self._build_command(self._state, key),
+                context=context,
+            )
 
     async def async_set_swing(
         self, vertical: bool, value: bool, context: Context | None = None

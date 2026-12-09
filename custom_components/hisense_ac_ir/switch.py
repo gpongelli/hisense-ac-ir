@@ -90,9 +90,11 @@ class HisenseAcSwitch(HisenseAcBaseEntity, SwitchEntity):
         await self._controller.async_set_flag(
             self.entity_description.flag, True, self._context
         )
+        self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
         """Disable the flag."""
         await self._controller.async_set_flag(
             self.entity_description.flag, False, self._context
         )
+        self.async_write_ha_state()
