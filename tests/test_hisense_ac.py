@@ -2611,20 +2611,67 @@ def test_fan_uses_fixed_temperature() -> None:
     assert command.temperature == 23
 
 
-def test_dry_preserves_requested_temperature() -> None:
-    """DRY keeps the requested 23 ± 7 temperature and round-trips it."""
-    for temperature in (16, 22, 23, 24, 30):
-        command = HisenseACCommand(
-            key=HisenseACKey.TEMPERATURE,
-            mode=HisenseACMode.DRY,
-            temperature=temperature,
-            hour=0,
-            minute=0,
-        )
-        assert command.temperature == temperature
-        decoded = HisenseACCommand.from_raw_timings(command.get_raw_timings())
-        assert decoded is not None
-        assert decoded.temperature == temperature
+@pytest.mark.parametrize("temperature", range(16, 31))
+def test_dry_offset_round_trip(temperature: int) -> None:
+    """Every DRY temperature from 16 to 30 °C round-trips."""
+    command = HisenseACCommand(
+        key=HisenseACKey.TEMPERATURE,
+        mode=HisenseACMode.DRY,
+        temperature=temperature,
+        hour=0,
+        minute=0,
+    )
+    assert command.temperature == temperature
+    decoded = HisenseACCommand.from_raw_timings(command.get_raw_timings())
+    assert decoded is not None
+    assert decoded.temperature == temperature
+
+
+@pytest.mark.parametrize(
+    ("temperature", "offset_flags", "offset_extra"),
+    [
+        (16, 0x60, 0x14),
+        (17, 0x60, 0x10),
+        (18, 0x60, 0x0C),
+        (19, 0x60, 0x08),
+        (20, 0x60, 0x04),
+        (21, 0x60, 0x00),
+        (22, 0x50, 0x00),
+        (23, 0x00, 0x00),
+        (24, 0x10, 0x00),
+        (25, 0x20, 0x00),
+        (26, 0x20, 0x04),
+        (27, 0x20, 0x08),
+        (28, 0x20, 0x0C),
+        (29, 0x20, 0x10),
+        (30, 0x20, 0x14),
+    ],
+)
+def test_dry_offset_fields(
+    temperature: int, offset_flags: int, offset_extra: int
+) -> None:
+    """Every DRY offset uses the expected F2 bits and DO byte."""
+    command = HisenseACCommand(
+        key=HisenseACKey.TEMPERATURE,
+        mode=HisenseACMode.DRY,
+        temperature=temperature,
+        hour=0,
+        minute=0,
+    )
+    block1, _, block3 = command._frame_bytes()
+    assert block1[3] == 0x73
+    assert block1[2] & 0x70 == offset_flags
+    assert block3[2] == offset_extra
+
+
+def test_dry_captures_cover_full_offset_range() -> None:
+    """Captured DRY temperatures cover every value from 16 to 30 °C."""
+    temperatures = {
+        capture[3]
+        for capture in CAPTURES
+        if capture[2] is HisenseACMode.DRY
+    }
+    assert temperatures == set(range(16, 31))
 
 
 def test_dry_temperature_limits() -> None:
