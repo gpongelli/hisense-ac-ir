@@ -236,22 +236,3 @@ class HisenseAcController:
                 context=context,
             )
 
-    async def async_set_swing(
-        self, vertical: bool, value: bool, context: Context | None = None
-    ) -> None:
-        """Send the swing toggle only when the requested value changes."""
-        attribute = "swing_vertical" if vertical else "swing_horizontal"
-
-        def mutate(state: HisenseAcState) -> HisenseAcState | None:
-            if getattr(state, attribute) == value:
-                return None
-            new_state = replace(state)
-            setattr(new_state, attribute, value)
-            return new_state
-
-        key = (
-            HisenseACKey.SWING_VERTICAL
-            if vertical
-            else HisenseACKey.SWING_HORIZONTAL
-        )
-        await self._async_apply(mutate, key, context)

@@ -54,21 +54,6 @@ def test_off_updates_do_not_send_and_next_power_carries_them() -> None:
     assert (command.hour, command.minute) == (14, 30)
 
 
-def test_swing_noop_sends_nothing_and_change_sends_one_frame() -> None:
-    controller = make_controller()
-
-    asyncio.run(controller.async_set_swing(True, False))
-    assert infrared.sent == []
-
-    asyncio.run(controller.async_set_swing(True, True))
-    assert len(infrared.sent) == 1
-    assert infrared.sent[0]["command"].key is HisenseACKey.SWING_VERTICAL
-    assert controller.state.swing_vertical is True
-
-    asyncio.run(controller.async_set_swing(True, True))
-    assert len(infrared.sent) == 1
-
-
 def test_swing_buttons_always_send_without_persisting_or_notifying() -> None:
     controller = make_controller()
     notified: list[bool] = []

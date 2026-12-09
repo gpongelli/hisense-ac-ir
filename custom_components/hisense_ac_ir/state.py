@@ -1,6 +1,6 @@
 """Pure Hisense AC state model; no Home Assistant dependencies."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Self
 
 from .hisense_ac import HisenseACFan, HisenseACMode
@@ -42,8 +42,6 @@ class HisenseAcState:
     sleep: bool = False
     super_mode: bool = False
     hi: bool = False
-    swing_vertical: bool = False
-    swing_horizontal: bool = False
 
     def __post_init__(self) -> None:
         _validate_temperature(self.temperature)
@@ -132,15 +130,13 @@ class HisenseAcState:
             "sleep": self.sleep,
             "super_mode": self.super_mode,
             "hi": self.hi,
-            "swing_vertical": self.swing_vertical,
-            "swing_horizontal": self.swing_horizontal,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> Self:
-        """Rebuild a state from :meth:`to_dict` output."""
+        """Rebuild a state from :meth:`to_dict` output; unknown keys are ignored."""
         try:
-            values = dict(data)
+            values = {field.name: data[field.name] for field in fields(cls)}
             values["mode"] = HisenseACMode(values["mode"])
             values["fan"] = HisenseACFan(values["fan"])
             values["temperature"] = int(values["temperature"])

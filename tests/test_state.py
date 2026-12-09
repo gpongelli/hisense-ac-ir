@@ -235,6 +235,12 @@ def test_dict_round_trip() -> None:
         fan=HisenseACFan.FAN_2,
         quiet=True,
         hi=True,
-        swing_vertical=True,
     )
     assert HisenseAcState.from_dict(state.to_dict()) == state
+
+
+def test_from_dict_ignores_legacy_swing_fields() -> None:
+    data = HisenseAcState(power=True).to_dict()
+    data["swing_vertical"] = True
+    data["swing_horizontal"] = True
+    assert HisenseAcState.from_dict(data) == HisenseAcState(power=True)

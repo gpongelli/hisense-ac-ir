@@ -9,8 +9,6 @@ from homeassistant.components.climate.const import (
     FAN_HIGH,
     FAN_LOW,
     FAN_MEDIUM,
-    SWING_OFF,
-    SWING_ON,
     ClimateEntityFeature,
     HVACMode,
 )
@@ -68,13 +66,9 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
         FAN_MEDIUM_HIGH,
         FAN_HIGH,
     ]
-    _attr_swing_modes = [SWING_OFF, SWING_ON]
-    _attr_swing_horizontal_modes = [SWING_OFF, SWING_ON]
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.FAN_MODE
-        | ClimateEntityFeature.SWING_MODE
-        | ClimateEntityFeature.SWING_HORIZONTAL_MODE
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
@@ -99,16 +93,6 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
         """Return the effective fan speed."""
         return FAN_TO_HA[self._controller.state.effective().fan]
 
-    @property
-    def swing_mode(self) -> str:
-        """Return the vertical swing state."""
-        return SWING_ON if self._controller.state.swing_vertical else SWING_OFF
-
-    @property
-    def swing_horizontal_mode(self) -> str:
-        """Return the horizontal swing state."""
-        return SWING_ON if self._controller.state.swing_horizontal else SWING_OFF
-
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Change the operating mode."""
         if hvac_mode not in self.hvac_modes:
@@ -131,18 +115,6 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
         if fan_mode not in self.fan_modes:
             raise ServiceValidationError(f"Unsupported fan mode: {fan_mode}")
         await self._controller.async_set_fan(fan_mode, self._context)
-
-    async def async_set_swing_mode(self, swing_mode: str) -> None:
-        """Change the vertical swing state."""
-        await self._controller.async_set_swing(
-            True, swing_mode == SWING_ON, self._context
-        )
-
-    async def async_set_swing_horizontal_mode(self, swing_horizontal_mode: str) -> None:
-        """Change the horizontal swing state."""
-        await self._controller.async_set_swing(
-            False, swing_horizontal_mode == SWING_ON, self._context
-        )
 
     async def async_turn_on(self) -> None:
         """Turn the unit on."""
