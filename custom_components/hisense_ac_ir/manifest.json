@@ -4,6 +4,9 @@
   "codeowners": ["@gpongelli"],
   "config_flow": true,
   "dependencies": ["infrared"],
+  "categories": [
+    "climate"
+  ],
   "documentation": "https://github.com/gpongelli/hisense-ac-ir",
   "integration_type": "device",
   "iot_class": "assumed_state",
