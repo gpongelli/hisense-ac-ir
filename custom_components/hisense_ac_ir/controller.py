@@ -14,7 +14,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_HUMIDITY_SENSOR_ENTITY_ID,
     CONF_INFRARED_ENTITY_ID,
+    CONF_TEMPERATURE_SENSOR_ENTITY_ID,
     DEVICE_MANUFACTURER,
     DEVICE_MODEL,
     DEVICE_NAME,
@@ -49,6 +51,16 @@ class HisenseAcController:
     def emitter_entity_id(self) -> str:
         """Return the configured infrared emitter entity id."""
         return self.entry.data[CONF_INFRARED_ENTITY_ID]
+
+    @property
+    def temperature_sensor_entity_id(self) -> str | None:
+        """Return the optional room temperature sensor entity id."""
+        return self.entry.data.get(CONF_TEMPERATURE_SENSOR_ENTITY_ID)
+
+    @property
+    def humidity_sensor_entity_id(self) -> str | None:
+        """Return the optional room humidity sensor entity id."""
+        return self.entry.data.get(CONF_HUMIDITY_SENSOR_ENTITY_ID)
 
     @property
     def state(self) -> HisenseAcState:

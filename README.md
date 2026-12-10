@@ -59,18 +59,23 @@ How the function switches interact:
 
 1. Go to **Settings → Devices & Services**.
 2. Choose **Add Integration** and search for **Hisense AC Infrared**.
-3. Select the infrared emitter that points at the air conditioner and submit.
+3. Select the infrared emitter that points at the air conditioner.
+4. Optionally select a room **temperature sensor** and a room **humidity
+   sensor**: their values are shown on the climate card as the current
+   temperature and humidity (Fahrenheit sensors are converted to Celsius).
+5. Submit.
 
 The integration creates one device named **Hisense AC**, with one climate entity,
 five switches, and two swing buttons. The config-entry title includes the
 selected emitter name so that multiple entries stay distinguishable. To change
-the emitter later, use **Reconfigure** on the integration entry.
+the emitter or the room sensors later, use **Reconfigure** on the integration
+entry; clearing a sensor field removes it.
 
 ## Entities
 
 | Entity | Description |
 | --- | --- |
-| `climate.hisense_ac` | Power, mode, target temperature, fan speed. |
+| `climate.hisense_ac` | Power, mode, target temperature, fan speed; current room temperature and humidity when sensors are configured. |
 | `switch.hisense_ac_quiet` | Quiet function. |
 | `switch.hisense_ac_eco` | Eco function. |
 | `switch.hisense_ac_sleep` | Sleep function. |
