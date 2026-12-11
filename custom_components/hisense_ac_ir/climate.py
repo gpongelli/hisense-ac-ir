@@ -13,10 +13,15 @@ from homeassistant.components.climate.const import (
     HVACMode,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.const import (
+    ATTR_TEMPERATURE,
+    ATTR_UNIT_OF_MEASUREMENT,
+    UnitOfTemperature,
+)
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
     DOMAIN,
@@ -27,6 +32,7 @@ from .const import (
 )
 from .controller import HisenseAcController
 from .entity import HisenseAcBaseEntity
+from .sensor_reading import parse_humidity, parse_temperature
 
 PARALLEL_UPDATES = 1
 
@@ -75,6 +81,49 @@ class HisenseAcClimate(HisenseAcBaseEntity, ClimateEntity):
 
     def __init__(self, controller: HisenseAcController) -> None:
         super().__init__(controller, "climate")
+
+    async def async_added_to_hass(self) -> None:
+        """Also refresh when the room sensors change."""
+        await super().async_added_to_hass()
+        sensor_ids = [
+            entity_id
+            for entity_id in (
+                self._controller.temperature_sensor_entity_id,
+                self._controller.humidity_sensor_entity_id,
+            )
+            if entity_id
+        ]
+        if sensor_ids:
+            self.async_on_remove(
+                async_track_state_change_event(
+                    self.hass, sensor_ids, self._async_sensor_changed
+                )
+            )
+
+    @callback
+    def _async_sensor_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Write the new room readings."""
+        self.async_write_ha_state()
+
+    @property
+    def current_temperature(self) -> float | None:
+        """Return the room temperature from the configured sensor."""
+        if (entity_id := self._controller.temperature_sensor_entity_id) is None:
+            return None
+        if (state := self.hass.states.get(entity_id)) is None:
+            return None
+        return parse_temperature(
+            state.state, state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        )
+
+    @property
+    def current_humidity(self) -> float | None:
+        """Return the room humidity from the configured sensor."""
+        if (entity_id := self._controller.humidity_sensor_entity_id) is None:
+            return None
+        if (state := self.hass.states.get(entity_id)) is None:
+            return None
+        return parse_humidity(state.state)
 
     @property
     def hvac_mode(self) -> HVACMode:

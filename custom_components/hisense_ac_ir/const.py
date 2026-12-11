@@ -12,6 +12,8 @@ from .hisense_ac import HisenseACFan, HisenseACKey, HisenseACMode
 
 DOMAIN = "hisense_ac_ir"
 CONF_INFRARED_ENTITY_ID = "infrared_entity_id"
+CONF_TEMPERATURE_SENSOR_ENTITY_ID = "temperature_sensor_entity_id"
+CONF_HUMIDITY_SENSOR_ENTITY_ID = "humidity_sensor_entity_id"
 DEVICE_NAME = "Hisense AC"
 DEVICE_MANUFACTURER = "Hisense"
 DEVICE_MODEL = "RCH-RZY1-0"

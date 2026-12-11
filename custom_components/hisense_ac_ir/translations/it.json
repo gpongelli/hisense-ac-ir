@@ -3,22 +3,30 @@
     "step": {
       "user": {
         "title": "Aggiungi Hisense AC",
-        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense. I comandi vengono inviati via infrarossi e l'unità non restituisce il proprio stato.",
+        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense. I comandi vengono inviati via infrarossi e l'unit? non restituisce il proprio stato. Facoltativamente seleziona i sensori della stanza per mostrare temperatura e umidità attuali.",
         "data": {
-          "infrared_entity_id": "Emettitore a infrarossi"
+          "infrared_entity_id": "Emettitore a infrarossi",
+          "temperature_sensor_entity_id": "Sensore di temperatura della stanza",
+          "humidity_sensor_entity_id": "Sensore di umidità della stanza"
         },
         "data_description": {
-          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore."
+          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore.",
+          "temperature_sensor_entity_id": "Sensore facoltativo mostrato come temperatura attuale dell'entità clima.",
+          "humidity_sensor_entity_id": "Sensore facoltativo mostrato come umidità attuale dell'entità clima."
         }
       },
       "reconfigure": {
         "title": "Riconfigura Hisense AC",
-        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense.",
+        "description": "Seleziona l'emettitore a infrarossi puntato verso il climatizzatore Hisense e, facoltativamente, i sensori di temperatura e umidità della stanza.",
         "data": {
-          "infrared_entity_id": "Emettitore a infrarossi"
+          "infrared_entity_id": "Emettitore a infrarossi",
+          "temperature_sensor_entity_id": "Sensore di temperatura della stanza",
+          "humidity_sensor_entity_id": "Sensore di umidità della stanza"
         },
         "data_description": {
-          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore."
+          "infrared_entity_id": "Entità dell'emettitore a infrarossi usata per inviare i comandi al climatizzatore.",
+          "temperature_sensor_entity_id": "Sensore facoltativo mostrato come temperatura attuale dell'entità clima.",
+          "humidity_sensor_entity_id": "Sensore facoltativo mostrato come umidità attuale dell'entità clima."
         }
       }
     },

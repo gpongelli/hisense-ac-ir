@@ -9,7 +9,11 @@ from homeassistant.components.climate.const import HVACMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from hisense_ac_ir.const import CONF_INFRARED_ENTITY_ID
+from hisense_ac_ir.const import (
+    CONF_HUMIDITY_SENSOR_ENTITY_ID,
+    CONF_INFRARED_ENTITY_ID,
+    CONF_TEMPERATURE_SENSOR_ENTITY_ID,
+)
 from hisense_ac_ir.controller import HisenseAcController
 from hisense_ac_ir.hisense_ac import HisenseACFan, HisenseACKey, HisenseACMode
 from hisense_ac_ir.state import HisenseAcState
@@ -25,6 +29,24 @@ def make_controller() -> HisenseAcController:
     controller = HisenseAcController(HomeAssistant(), entry)
     controller._store.fail_save = False
     return controller
+
+
+def test_room_sensors_are_optional() -> None:
+    controller = make_controller()
+    assert controller.temperature_sensor_entity_id is None
+    assert controller.humidity_sensor_entity_id is None
+
+    entry = ConfigEntry(
+        "entry_id",
+        {
+            CONF_INFRARED_ENTITY_ID: EMITTER,
+            CONF_TEMPERATURE_SENSOR_ENTITY_ID: "sensor.room_temperature",
+            CONF_HUMIDITY_SENSOR_ENTITY_ID: "sensor.room_humidity",
+        },
+    )
+    controller = HisenseAcController(HomeAssistant(), entry)
+    assert controller.temperature_sensor_entity_id == "sensor.room_temperature"
+    assert controller.humidity_sensor_entity_id == "sensor.room_humidity"
 
 
 def test_off_updates_do_not_send_and_next_power_carries_them() -> None:

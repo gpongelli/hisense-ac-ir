@@ -3,22 +3,30 @@
     "step": {
       "user": {
         "title": "Add Hisense AC",
-        "description": "Select the infrared emitter that points at your Hisense air conditioner. Commands are sent over infrared and the unit does not report its state back.",
+        "description": "Select the infrared emitter that points at your Hisense air conditioner. Commands are sent over infrared and the unit does not report its state back. Optionally select room sensors to show the current temperature and humidity.",
         "data": {
-          "infrared_entity_id": "Infrared emitter"
+          "infrared_entity_id": "Infrared emitter",
+          "temperature_sensor_entity_id": "Room temperature sensor",
+          "humidity_sensor_entity_id": "Room humidity sensor"
         },
         "data_description": {
-          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner."
+          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner.",
+          "temperature_sensor_entity_id": "Optional sensor shown as the current temperature of the climate entity.",
+          "humidity_sensor_entity_id": "Optional sensor shown as the current humidity of the climate entity."
         }
       },
       "reconfigure": {
         "title": "Reconfigure Hisense AC",
-        "description": "Select the infrared emitter that points at your Hisense air conditioner.",
+        "description": "Select the infrared emitter that points at your Hisense air conditioner and, optionally, the room temperature and humidity sensors.",
         "data": {
-          "infrared_entity_id": "Infrared emitter"
+          "infrared_entity_id": "Infrared emitter",
+          "temperature_sensor_entity_id": "Room temperature sensor",
+          "humidity_sensor_entity_id": "Room humidity sensor"
         },
         "data_description": {
-          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner."
+          "infrared_entity_id": "The infrared emitter entity used to send commands to the air conditioner.",
+          "temperature_sensor_entity_id": "Optional sensor shown as the current temperature of the climate entity.",
+          "humidity_sensor_entity_id": "Optional sensor shown as the current humidity of the climate entity."
         }
       }
     },
