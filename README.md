@@ -2,6 +2,10 @@
 
 # Hisense AC Infrared
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![Latest release](https://img.shields.io/github/v/release/gpongelli/hisense-ac-ir)](https://github.com/gpongelli/hisense-ac-ir/releases/latest)
+
+
 Home Assistant custom integration for Hisense air conditioners over infrared,
 built on the native [`infrared`](https://www.home-assistant.io/integrations/infrared/)
 emitter abstraction (ESPHome, Broadlink, MQTT, and any other emitter integration
@@ -48,14 +52,24 @@ How the function switches interact:
 
 ## Installation (HACS)
 
-1. In Home Assistant open **HACS → Integrations**.
+### HACS
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=gpongelli&repository=hisense-ac-ir&category=integration)
+
+The button opens this repository in HACS (the Marketplace) on your own Home Assistant. Or add it by hand:
+
+1. In Home Assistant open **HACS** (the **Marketplace** under Settings on Home Assistant 2026.11
+   and later) → **Integrations**.
 2. Open the menu (⋮) and choose **Custom repositories**.
 3. Add `https://github.com/gpongelli/hisense-ac-ir` with category
    **Integration**.
 4. Search for **Hisense AC Infrared** in HACS and install it.
 5. Restart Home Assistant.
 
+
 ## Configuration
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hisense-ac-ir)
 
 1. Go to **Settings → Devices & Services**.
 2. Choose **Add Integration** and search for **Hisense AC Infrared**.
